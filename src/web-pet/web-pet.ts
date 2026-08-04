@@ -21,7 +21,8 @@ interface WebPetOptions {
     action?: {
         //  间隔
         interval?: {
-            [propName: string]: any
+            randomMove?: number
+            randomSay?: number
         }
         //  首次招呼
         firstGreet?: boolean
@@ -45,6 +46,8 @@ interface WebPetOptions {
         answer?: {
             url: string
             dataPath?: string
+            separator?: string
+            method?: string
             [propName: string]: any
         }
         //  学习时的配置
@@ -103,36 +106,38 @@ interface analyticsData {
         loaded?: number
     }
     //  聊天信息
-    chatInfo?: {}
+    chatInfo?: any[]
 }
 
 class WebPet {
     [key: string]: any;
 
-    //  私有jquery
-    private $: any;
-    //  容器外壳
-    private $container: any;
+    //  容器
+    private container: HTMLElement;
     //  pet
-    private $pet: any;
+    private pet: HTMLElement;
     //  消息外壳
-    private $message: any;
+    private messageEl: HTMLElement;
     //  消息展示容器
-    private $msg: any;
+    private msg: HTMLElement;
     //  菜单
-    private $menu: any;
+    private menu: HTMLElement;
     //  操作区域
-    private $operate: any;
+    private operate: HTMLElement;
     /**
      * 状态
      * default  默认
      * move     移动
      */
-    private $status: string = "";
+    private status: string;
+    //  消息状态
+    private messageState: { isOpen: boolean; type: string; interval?: any };
     //  脚印外壳队列
-    private $pawWrapQueue: Array<any> = [];
+    private pawWrapQueue: HTMLElement[] = [];
+    //  动画帧ID
+    private animationId: number | null = null;
     //  分析数据
-    private $analyticsData: analyticsData = {
+    private analyticsData: analyticsData = {
         operateInfo: {
             hoverPet: 0
         },
@@ -185,35 +190,29 @@ class WebPet {
         }
     }
 
-    /**
-     * WebPet构造器
-     * @param options WebPet配置
-     */
     constructor(options?: WebPetOptions) {
-        const that = this;
-        if (!window) {
+        if (typeof window === 'undefined') {
             throw new Error("Sorry, I can only play in the browser.")
-        };
-
-        if (!(window as any)["$"] || !(window as any)["$"].fn) {
-            utils.getJquery().then(() => {
-                that.create(options || {});
-            }).catch(err => {
-                console.error("Failed to load jQuery:", err);
-            });
-        } else {
-            that.create(options || {});
         }
+
+        if (options) {
+            this.options = utils.deepMerge(this.options, options);
+        }
+
+        this.trigger("created")
+            .init()
+            .checkDictionary()
+            .actionEvent()
+            .done();
     }
 
     /**
      * 创建webPet
-     * @param options WebPet配置
      */
     private create(options: WebPetOptions) {
-        this.$ = (window as any)["$"];
-
-        options && (this.options = this.$.extend(true, {}, this.options, options));
+        if (options) {
+            this.options = utils.deepMerge(this.options, options);
+        }
 
         this.trigger("created")
             .init()
@@ -226,29 +225,28 @@ class WebPet {
      * 初始化WebPet各结构与状态
      */
     private init() {
-        const $ = this.$;
-
-        this.$container = $(tpl.container);
-        this.$pet = $(tpl.pet);
-        /**
-         * 消息窗口
-         * isOpen: 是否打开
-         * type: 当前窗口类型 default: 默认窗，confirm：确认窗
-         */
-        this.$message = $(tpl.message).data("state", {
-            isOpen: false,
-            type: "default"
+        this.container = utils.createElement(tpl.container) as HTMLElement;
+        this.pet = utils.createElement(tpl.pet) as HTMLElement;
+        this.messageEl = utils.createElement(tpl.message) as HTMLElement;
+        this.messageState = { isOpen: false, type: "default" };
+        this.msg = this.messageEl.querySelector("div.pet-msg") as HTMLElement;
+        this.menu = utils.createElement(tpl.menu) as HTMLElement;
+        this.menu.addEventListener("click", (e) => {
+            const target = e.target as HTMLElement;
+            const fn = target.getAttribute("data-fn");
+            if (fn && this[fn]) {
+                this[fn]().toggleMenu("fadeOut");
+            }
         });
-        this.$msg = this.$message.find("div.pet-msg");
-        this.$menu = $(tpl.menu).on("click", (e: MouseEvent) => {
-            this[$(e.target).data("fn") as string]().toggleMenu("fadeOut");
-        });
-        this.$operate = this.initOperate();
+        this.operate = this.initOperate();
 
-        this.$container.append(this.$pet, this.$message, this.$menu, this.$operate);
+        this.container.appendChild(this.pet);
+        this.container.appendChild(this.messageEl);
+        this.container.appendChild(this.menu);
+        this.container.appendChild(this.operate);
         this.changeStatus("default");
         
-        if(!this.options.isShow) {
+        if (!this.options.isShow) {
             this.hide(true);
         }
         return this;
@@ -262,27 +260,33 @@ class WebPet {
 
     //  检查本地词典
     private checkDictionary() {
-        !localStorage.getItem("petDictionary") && (localStorage.setItem("petDictionary", JSON.stringify(utils.defaultDictionary)));
+        if (!localStorage.getItem("petDictionary")) {
+            localStorage.setItem("petDictionary", JSON.stringify(utils.defaultDictionary));
+        }
         return this;
     }
 
     //  根据配置生成操作区域
     private initOperate() {
-        const $ = this.$;
-        const that = this;
-        const $operate = $(tpl.operate);
-        for (let i in that.options.operate) {
-            const $btn = $(tpl[`${i}Btn` as keyof typeof tpl]).on("click", function () {
-                return that.toggleOperateContent(i);
-            });
-            const $content = $(tpl[`${i}Content` as keyof typeof tpl]);
-            const $return_btn = $(tpl.returnBtn).on("click", function () {
-                return that.toggleOperateContent();
-            });
-            that.onContentEvent($content, i);
+        const $operate = utils.createElement(tpl.operate) as HTMLElement;
+        const operateList = $operate.querySelector("div.pet-operate-list") as HTMLElement;
+        const switchAnimate = $operate.querySelector("div.switch-animate") as HTMLElement;
 
-            $operate.find("div.pet-operate-list").append($btn);
-            $operate.find("div.switch-animate").append($content.append($return_btn));
+        for (const i in this.options.operate) {
+            const $btn = utils.createElement(tpl[`${i}Btn`]) as HTMLElement;
+            $btn.addEventListener("click", () => {
+                return this.toggleOperateContent(i);
+            });
+            const $content = utils.createElement(tpl[`${i}Content`]) as HTMLElement;
+            const $return_btn = utils.createElement(tpl.returnBtn) as HTMLElement;
+            $return_btn.addEventListener("click", () => {
+                return this.toggleOperateContent();
+            });
+            this.onContentEvent($content, i);
+
+            operateList.appendChild($btn);
+            switchAnimate.appendChild($content);
+            switchAnimate.appendChild($return_btn);
         }
         return $operate;
     }
@@ -292,14 +296,13 @@ class WebPet {
      * @param $content 
      * @param type 切换的类型
      */
-    private onContentEvent($content: any, type: string) {
-        const that = this;
+    private onContentEvent($content: HTMLElement, type: string) {
         if (type == "chat") {
-            $content.on("keydown", function (e: KeyboardEvent) {
+            $content.addEventListener("keydown", (e: KeyboardEvent) => {
                 if (e.keyCode == 13) {
-                    //  生成回复内容
                     const target = e.target as HTMLInputElement;
-                    that.initAnswer(target.value);
+                    //  生成回复内容
+                    this.initAnswer(target.value);
                     //  清空输入框内容
                     target.value = "";
                 }
@@ -312,10 +315,10 @@ class WebPet {
      * @param type 切换的类型
      */
     private toggleOperateContent(type?: string) {
-        const $switch = this.$operate.find(".switch-animate");
-        const $target = $switch.find(`[data-type=${type}]`);
-        const distant = type ? -50 * $target.siblings().length : 0;
-        $switch.css("top", `${distant}px`);
+        const $switch = this.operate.querySelector(".switch-animate") as HTMLElement;
+        const $target = $switch.querySelector(`[data-type=${type}]`) as HTMLElement;
+        const distant = type ? -50 * ($switch.children.length - 1) : 0;
+        $switch.style.top = `${distant}px`;
     }
 
     /**
@@ -346,17 +349,31 @@ class WebPet {
      */
     private answerFromServer(value: string) {
         const that = this;
-        const $ = that.$;
         const server = that.options.server || {};
-        const opt = $.extend(true, server.answer || {}, {
-            data: { msg: value },
-            success: function (result: any) {
-                const answerText = utils.getDeepAttrValue(result, opt.dataPath, opt.separator);
-                that.message(answerText);
+        const answerConfig = server.answer || {};
+        
+        const opt: any = {
+            url: answerConfig.url,
+            method: answerConfig.method || "POST",
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded'
             },
-            error: function () { that.message("抱歉，服务出了点问题"); }
+            data: { msg: value }
+        };
+
+        fetch(opt.url, {
+            method: opt.method,
+            headers: opt.headers,
+            body: new URLSearchParams(opt.data)
+        })
+        .then(res => res.json())
+        .then(result => {
+            const answerText = utils.getDeepAttrValue(result, answerConfig.dataPath || "data", answerConfig.separator || ".");
+            that.message(answerText);
+        })
+        .catch(() => {
+            that.message("抱歉，服务出了点问题");
         });
-        $.ajax(opt);
     }
 
     /**
@@ -364,7 +381,7 @@ class WebPet {
      * @param value 
      */
     private answerFromBrowser(value: string) {
-        const petDictionary: any = JSON.parse(localStorage.getItem("petDictionary") || "[]");
+        const petDictionary: any = JSON.parse(localStorage.getItem("petDictionary") || "{}");
         let answerText: string = "";
         try {
             (petDictionary.answer || []).forEach((item: any) => {
@@ -380,130 +397,122 @@ class WebPet {
 
     /**
      * 根据配置信息生成对话框
-     * param = "你好" || {
-     *  text: "你好",
-     *  btnList: [
-     *      {
-     *          type: "",   //  confirm, cancel
-     *          text: "确认",
-     *          fn: function() {
-     *          }
-     *      }
-     *  ]
-     * }
      * @param param 文本或配置
      */
     private message(param: string | { [propName: string]: any }) {
         if (!param) {
             throw new Error("请传递配置以生成消息框");
         }
-        const that = this;
-        const $ = that.$;
-        const $msgOperate = that.$message.find(".pet-msg-operate");
-        //  消息框状态
-        const $state = that.$message.data("state");
-        //  重置文本框里的各项内容
-        (
-            that.$msg.text("").hide(),
-            $msgOperate.empty().hide()
-        )
+        const msgOperate = this.messageEl.querySelector(".pet-msg-operate") as HTMLElement;
 
-        //  初始化文本框各项内容
-        if (typeof param == "string") {
-            $state.type = "default";
-            that.$msg.text(param);
+        //  消息框状态
+        const state = this.messageState;
+        this.msg.textContent = "";
+        this.msg.style.display = "none";
+        msgOperate.textContent = "";
+        msgOperate.style.display = "none";
+
+        if (typeof param === "string") {
+            state.type = "default";
+            this.msg.textContent = param;
         } else {
-            $state.type = "confirm";
-            that.$msg.text(param.text);
+            state.type = "confirm";
+            this.msg.textContent = param.text;
             param.btnList.forEach((item: any) => {
-                const type = item.type;
-                if (!"confirm,cancel".includes(type)) {
-                    throw new Error("type必须是confirm, cancel之一。");
-                }
-                const $msgBtn = $(tpl.msgBtn).text(item.text || (type == "confirm" ? "确认" : "取消")).on("click", function () {
-                    if (type == "cancel") {
-                        //  马上关闭
-                        that.closeMessage(true);
+                const btn = document.createElement("button");
+                btn.textContent = item.text || (item.type == "confirm" ? "确认" : "取消");
+                btn.className = `msg-btn ${item.type}`;
+                btn.addEventListener("click", () => {
+                    if (item.type == "cancel") {
+                        this.closeMessage(true);
                     }
-                    typeof item.fn === "function" ? item.fn.call(that) : $.noop;
-                }).addClass(type);
-                $msgOperate.append($msgBtn);
+                    if (typeof item.fn === "function") {
+                        item.fn.call(this);
+                    }
+                });
+                msgOperate.appendChild(btn);
             });
         }
 
-        let animateOpt = {};
-        const messageSize = utils.countMessageSize(typeof param == "string" ? param : param.text);
+        const messageSize = utils.countMessageSize(typeof param === "string" ? param : param.text);
 
-        //  如果已经打开，马上刷新窗口内的内容
-        if ($state.isOpen) {
-            that.$msg.fadeIn();
-            $msgOperate.fadeIn();
-            //  如果为普通模式，延迟关闭时间
-            $state.type == "default" && that.closeMessage(false, true);
-        }
-        //  否则动画打开窗口后刷新窗口后的内容
-        else {
-            $state.isOpen = true;
-            animateOpt = {
-                duration: 500,
-                complete: function () {
-                    that.$msg.fadeIn();
-                    $msgOperate.fadeIn();
-                    //  如果不为确认模式，设置自动关闭时间
-                    $state.type == "default" && that.closeMessage();
-                }
+        if (state.isOpen) {
+            this.msg.style.display = "block";
+            msgOperate.style.display = "block";
+            if (state.type == "default") {
+                this.closeMessage(false, true);
             }
+        } else {
+            state.isOpen = true;
+            setTimeout(() => {
+                this.msg.style.display = "block";
+                msgOperate.style.display = "block";
+                if (state.type == "default") {
+                    this.closeMessage();
+                }
+            }, 500);
         }
-        that.$message.stop().animate(messageSize, animateOpt);
+        return this;
     }
 
     /**
-     * 消息框隐藏倒计时
-     * @param now 马上关闭
-     * @param extend 延长时间
+     * 关闭消息
      */
-    private closeMessage(now?: boolean, extend?: boolean) {
-        const that = this;
-        const $msg = that.$msg;
-        const $state = that.$message.data("state");
-        const time: number = 5;
-
-        if (now) {
-            clearInterval($state.interval);
-            $state.interval = null;
-            return that.hideMessage();
+    private closeMessage(immediate?: boolean, noCountDown?: boolean) {
+        const state = this.messageState;
+        if (immediate) {
+            if (state.interval) {
+                clearInterval(state.interval);
+                state.interval = null;
+            }
+            this.hideMessage();
+            return;
         }
-        $msg.data("countDown", time).attr("data-countDown", time);
-        //  如果没有在计时，且打开且是默认类型，需要开始倒计时
-        const shouldCountDown: boolean = !$state.interval && $state.isOpen && $state.type == "default";
-        if (!extend || shouldCountDown) {
-            $state.interval = setInterval(function () {
-                const t = $msg.data("countDown");
-                $msg.data("countDown", t - 1).attr("data-countDown", t - 1);
-                if (t === 0) {
-                    clearInterval($state.interval);
-                    $state.interval = null;
-                    $state.type == "default" && that.hideMessage();
+
+        const countDown = 5;
+        this.msg.setAttribute("data-countDown", String(countDown));
+        this.msg.setAttribute("data-countDown", String(countDown));
+        
+        const shouldCount = !state.interval && state.isOpen && state.type == "default";
+        if (!noCountDown || shouldCount) {
+            state.interval = setInterval(() => {
+                let count = parseInt(this.msg.getAttribute("data-countDown") || "5");
+                count--;
+                this.msg.setAttribute("data-countDown", String(count));
+                this.msg.setAttribute("data-countDown", String(count));
+                if (count === 0) {
+                    clearInterval(state.interval);
+                    state.interval = null;
+                    if (state.type == "default") {
+                        this.hideMessage();
+                    }
                 }
             }, 1000);
         }
     }
 
-    //  隐藏消息框
+    /**
+     * 隐藏消息
+     */
     private hideMessage() {
-        this.$message.data("state").isOpen = false;
-        this.$msg.fadeOut().text("");
-        this.$message.find(".pet-msg-operate").fadeOut().empty();
-        this.$message.animate({ height: 0, width: 0 }, { duration: 500 });
+        const state = this.messageState;
+        state.isOpen = false;
+        this.msg.style.display = "none";
+        this.msg.textContent = "";
+        const msgOperate = this.messageEl.querySelector(".pet-msg-operate") as HTMLElement;
+        msgOperate.style.display = "none";
+        msgOperate.textContent = "";
+        this.messageEl.style.height = "0px";
+        this.messageEl.style.width = "0px";
     }
 
     /**
-     * 收集设备信息和性能信息
+     * 记录数据
      */
     private recordData() {
         const timing = window.performance.timing;
         const navigator = window.navigator
-        const sessionInfo = this.$analyticsData.sessionInfo || {};
+        const sessionInfo = this.analyticsData.sessionInfo || {};
 
         //  语言
         sessionInfo.language = navigator.language;
@@ -518,17 +527,16 @@ class WebPet {
         //  总下载时间
         sessionInfo.loaded = timing.loadEventStart - timing.navigationStart;
 
-        this.$analyticsData.sessionInfo = sessionInfo;
+        this.analyticsData.sessionInfo = sessionInfo;
         return this;
     }
 
     //  处理事件动作
     private actionEvent() {
-        const $ = this.$;
         const that = this;
-        const $container = that.$container;
-        const $pet = that.$pet;
-        const options = that.options;
+        const $container = this.container;
+        const $pet = this.pet;
+        const options = this.options;
         const action = options.action || {};
         let isMousedown: boolean = false;
         let isMove: boolean = false;
@@ -537,15 +545,15 @@ class WebPet {
 
         setTimeout(function () {
             //  五秒后首次招呼
-            action.firstGreet && that.$status != "hide" && that.firstGreet();
+            action.firstGreet && that.status != "hide" && that.firstGreet();
             //  设置随机移动倒计时
-            action.randomMove && (window.setInterval(function () {
-                that.$status != "hide" && that.randomMove();
-            }, (action.interval || {}).randomMove || 35000));
+            action.randomMove && window.setInterval(function () {
+                that.status != "hide" && that.randomMove();
+            }, (action.interval || {}).randomMove || 35000);
             //  设置随机说话倒计时
-            action.randomSay && (window.setInterval(function () {
-                that.$status != "hide" && that.randomSay();
-            }, (action.interval || {}).randomSay || 30000));
+            action.randomSay && window.setInterval(function () {
+                that.status != "hide" && that.randomSay();
+            }, (action.interval || {}).randomSay || 30000);
 
         }, 5000);
 
@@ -559,97 +567,82 @@ class WebPet {
             }
         })();
 
-        $(document)
-            //  鼠标移动时
-            .mousemove(function (e: MouseEvent) {
-                if (isMousedown) {
-                    that.changeStatus("move");
-                    const x: number = e.pageX - _x;
-                    const y: number = e.pageY - _y;
-                    const wx: number = $(window).width() - $container.width();
-                    const dy: number = $(document).height() - $container.height();
-                    if (x >= 0 && x <= wx && y > 0 && y <= dy) {
-                        $container.css({ top: y, left: x });
-                        isMove = true;
-                    }
+        document.addEventListener('mousemove', function (e: MouseEvent) {
+            if (isMousedown) {
+                that.changeStatus("move");
+                const x: number = e.pageX - _x;
+                const y: number = e.pageY - _y;
+                const wx: number = window.innerWidth - $container.offsetWidth;
+                const dy: number = document.body.offsetHeight - $container.offsetHeight;
+                if (x >= 0 && x <= wx && y > 0 && y <= dy) {
+                    $container.style.left = `${x}px`;
+                    $container.style.top = `${y}px`;
+                    isMove = true;
                 }
-            })
-            //  鼠标松开时
-            .mouseup(function () {
-                isMousedown = false;
-            });
+            }
+        });
 
-        $pet
-            /**
-             * 点击宠物本体时：
-             * 1. 随机乱跑
-             * 2. 改变状态
-             */
-            .click(function () {
-                if (!isMove) {
-                    that.randomMove();
-                } else {
-                    isMove = false;
-                }
-            })
-            /**
-             * 鼠标按下时
-             * 1. 若是右键，切换显示菜单
-             * 2. 拖动位置
-             */
-            .mousedown(function (e: MouseEvent) {
-                that.stopMove();
-                if (e.which == 3) {
-                    that.toggleMenu();
-                }
-                isMousedown = true;
-                _x = e.pageX - parseInt($container.css("left"));
-                _y = e.pageY - parseInt($container.css("top"));
-            })
-            .bind("contextmenu", function () { return false; })
-            .mouseover(function () {
-                const operateInfo = that.$analyticsData.operateInfo || { hoverPet: 0 };
-                let hoverPet = operateInfo.hoverPet || 0;
-                hoverPet++;
-                that.initiativeSay("conversation", "hover", 5);
-            });
+        document.addEventListener('mouseup', function () {
+            isMousedown = false;
+        });
 
-        $container
-            /**
-             * 鼠标经过时容器时
-             * 1. 显示底部菜单
-             */
-            .mouseover(function (e: MouseEvent) {
-                const $target = e.target as HTMLElement;
-                const className = $target.className;
-                const mouseInMsgBox = className == "pet-message" || $($target).parents(".pet-message").length;
+        $pet.addEventListener('click', function () {
+            if (isMove) {
+                isMove = false;
+                return;
+            }
+            that.randomMove();
+        });
 
-                //  触摸信息框，不会显示菜单
-                if (!mouseInMsgBox) {
-                    that.toggleOperate("show");
-                    //  触摸状态
-                    that.changeStatus("hover");
-                }
-            })
-            /**
-             * 鼠标离开时
-             * 1. 隐藏底部菜单
-             */
-            .mouseout(function (e: MouseEvent) {
-                const $target = e.target as HTMLElement;
-                const nodeName = $target.nodeName;
-                const className = $target.className;
-                const activeEle = document.activeElement as HTMLElement;
-                //  触摸区域为操作区域不隐藏
-                if (nodeName == "div" && className == "pet-operate") { }
-                //  当前激活控件为聊天窗口，不隐藏
-                else if (activeEle.nodeName == "INPUT" && activeEle.className == "pet-chat") { }
-                else {
-                    that.toggleOperate("hide");
-                }
-                //  如果不是在移动中，闭上眼睛
-                that.$status !== "move" && that.changeStatus("default");
-            });
+        $pet.addEventListener('mousedown', function (e: MouseEvent) {
+            that.stopMove();
+            if (e.which == 3) {
+                that.toggleMenu();
+            }
+            isMousedown = true;
+            _x = e.pageX - parseInt($container.style.left);
+            _y = e.pageY - parseInt($container.style.top);
+        });
+
+        $pet.addEventListener('contextmenu', function () {
+            return false;
+        });
+
+        $pet.addEventListener('mouseover', function () {
+            const operateInfo = that.analyticsData.operateInfo || { hoverPet: 0 };
+            let hoverPet = operateInfo.hoverPet || 0;
+            hoverPet++;
+            that.initiativeSay("conversation", "hover", 5);
+        });
+
+        $container.addEventListener('mouseover', function (e: MouseEvent) {
+            const target = e.target as HTMLElement;
+            const className = target.className;
+            const mouseInMsgBox = className == "pet-message" || target.closest(".pet-message") != null;
+
+            //  触摸信息框，不会显示菜单
+            if (!mouseInMsgBox) {
+                that.toggleOperate("show");
+                //  触摸状态
+                that.changeStatus("hover");
+            }
+        });
+
+        $container.addEventListener('mouseout', function (e: MouseEvent) {
+            const target = e.target as HTMLElement;
+            const nodeName = target.nodeName;
+            const className = target.className;
+            const activeEle = document.activeElement as HTMLElement;
+            //  触摸区域为操作区域不隐藏
+            if (nodeName == "div" && className == "pet-operate") { }
+            //  当前激活控件为聊天窗口，不隐藏
+            else if (activeEle.nodeName == "INPUT" && activeEle.className == "pet-chat") { }
+            else {
+                that.toggleOperate("hide");
+            }
+            //  如果不是在移动中，闭上眼睛
+            that.status !== "move" && that.changeStatus("default");
+        });
 
         return this;
     }
@@ -658,7 +651,7 @@ class WebPet {
      * 结束，挂载
      */
     private done() {
-        this.$(window.document.body).prepend(this.$container);
+        document.body.prepend(this.container);
         this.countFirstPosition();
         this.trigger("mounted");
     }
@@ -680,14 +673,18 @@ class WebPet {
             left: { left: 0, top: h / 2 - 150 },
             leftUpper: { left: 0, top: 0 }
         }
-        this.$container.css(typeof firstPosition == "object" ? firstPosition : position[firstPosition as string]);
+        const pos = typeof firstPosition == "object" ? firstPosition : position[firstPosition as string];
+        if (pos) {
+            this.container.style.left = `${pos.left}px`;
+            this.container.style.top = `${pos.top}px`;
+        }
     }
 
     /**
      * 上报已收集的数据
      */
     private report() {
-        const data = this.$analyticsData;
+        const data = this.analyticsData;
         
         const sessionInfo = data.sessionInfo || {};
         //  本次会话结束时间
@@ -711,11 +708,12 @@ class WebPet {
             const blob = new Blob([JSON.stringify(data)], headers);
             navigator.sendBeacon(url, blob);
         } else if (url) {
-            this.$.ajax({
-                url,
+            fetch(url, {
                 method: "POST",
-                contentType: headers.type,
-                data
+                headers: {
+                    'Content-Type': headers.type || 'application/x-www-form-urlencoded'
+                },
+                body: JSON.stringify(data)
             });
         }
     }
@@ -726,9 +724,9 @@ class WebPet {
      */
     private changeStatus(status: string) {
         const statusImg = this.options.statusImg || { default: "" };
-        const img = statusImg[status as keyof typeof statusImg] || statusImg.default || "";
-        this.$status = status;
-        this.$pet.attr("style", `background-image: url(${img})`);
+        const img = (statusImg as any)[status] || statusImg.default || "";
+        this.status = status;
+        this.pet.setAttribute("style", `background-image: url(${img})`);
         return this;
     }
 
@@ -781,7 +779,7 @@ class WebPet {
      * @param percent 概率
      */
     private initiativeSay(type: string, key: string, percent: number = 100) {
-        if (this.$message.data("state").type == "default") {
+        if (this.messageState.type == "default") {
             const defaultDictionary = (utils.defaultDictionary as any)[type] || [];
             const afterFilter = defaultDictionary.filter((item: any) => {
                 if (item["key"].split(",").includes(key)) {
@@ -795,8 +793,11 @@ class WebPet {
 
     //  停止移动
     private stopMove() {
-        this.$pet.removeClass("moving");
-        this.$container.stop();
+        this.pet.classList.remove("moving");
+        if (this.animationId) {
+            cancelAnimationFrame(this.animationId);
+            this.animationId = null;
+        }
         return this;
     }
 
@@ -808,56 +809,71 @@ class WebPet {
      */
     private randomMove(position?: { top: number; left: number }, speed?: number, callback?: Function) {
         const that = this;
-        const $ = that.$;
         const orgin = {
-            top: that.$container[0].offsetTop,
-            left: that.$container[0].offsetLeft
+            top: that.container.offsetTop,
+            left: that.container.offsetLeft
         };
         const target = position || { top: 0, left: 0 };
-        const offset: Array<number> = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.75];
+        const offset: number[] = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.75];
 
-        !position && ["top", "left"].forEach((direction) => {
-            const length: number = direction == "top" ? document.body.offsetHeight : document.body.offsetWidth;
-            const distant: number = Math.floor(Math.random() * offset.length);
-            const value: number = length / 2 * (1 + offset[distant]);
-            (target as any)[direction] = value;
-        });
+        if (!position) {
+            ["top", "left"].forEach((direction) => {
+                const length: number = direction == "top" ? document.body.offsetHeight : document.body.offsetWidth;
+                const distant: number = Math.floor(Math.random() * offset.length);
+                const value: number = length / 2 * (1 + offset[distant]);
+                (target as any)[direction] = value;
+            });
+        }
 
         let pawWrap: any;
         let pawStart: number = 30;
 
         that.options.footPrint && (pawWrap = that.initPawWrap(orgin, target));
         that.changeStatus("move");
-        that.$pet.addClass("moving");
-        that.$container.animate(target, {
-            duration: speed || 5000,
-            step: function () {
-                if (pawWrap) {
-                    const nowPosition = {
-                        top: that.$container[0].offsetTop,
-                        left: that.$container[0].offsetLeft
-                    }
-                    const x: number = Math.abs(nowPosition.left - orgin.left);
-                    const y: number = Math.abs(nowPosition.top - orgin.top);
-                    const diagonal: number = utils.countDiagonal(x, y);
-                    if (diagonal - pawStart > 0) {
-                        const $paw = $(tpl.paw);
-                        $paw.css({
-                            bottom: diagonal
-                        });
-                        pawWrap.$pawList.append($paw);
-                        pawStart = diagonal + 30;
-                    }
+        that.pet.classList.add("moving");
+        
+        const duration = speed || 5000;
+        const startTime = performance.now();
+        const startLeft = that.container.offsetLeft;
+        const startTop = that.container.offsetTop;
+        const deltaX = (target as any).left - startLeft;
+        const deltaY = (target as any).top - startTop;
+
+        function animate(now: number) {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            
+            that.container.style.left = `${startLeft + deltaX * progress}px`;
+            that.container.style.top = `${startTop + deltaY * progress}px`;
+
+            if (pawWrap) {
+                const nowPosition = {
+                    top: that.container.offsetTop,
+                    left: that.container.offsetLeft
                 }
-            },
-            complete: function () {
-                pawStart = null as any;
+                const x: number = Math.abs(nowPosition.left - orgin.left);
+                const y: number = Math.abs(nowPosition.top - orgin.top);
+                const diagonal: number = utils.countDiagonal(x, y);
+                if (diagonal - pawStart > 0) {
+                    const $paw = utils.createElement(tpl.paw) as HTMLElement;
+                    $paw.style.bottom = `${diagonal}px`;
+                    pawWrap.$pawList.appendChild($paw);
+                    pawStart = diagonal + 30;
+                }
+            }
+
+            if (progress < 1) {
+                that.animationId = requestAnimationFrame(animate);
+            } else {
+                that.animationId = null;
                 that.changeStatus("default");
                 that.cleanPawWrap();
                 that.stopMove();
                 typeof callback === "function" && callback();
             }
-        });
+        }
+
+        that.animationId = requestAnimationFrame(animate);
         return that;
     }
 
@@ -867,7 +883,10 @@ class WebPet {
     private cleanPawWrap() {
         const that = this;
         setTimeout(function () {
-            that.$status !== "move" && that.$pawWrapQueue.forEach(($pawWrap) => { $pawWrap.remove() });
+            if (that.status !== "move") {
+                that.pawWrapQueue.forEach(($pawWrap: HTMLElement) => { $pawWrap.remove() });
+                that.pawWrapQueue = [];
+            }
         }, 1000);
     }
 
@@ -877,31 +896,26 @@ class WebPet {
      * @param target 
      */
     private initPawWrap(orgin: { top: number; left: number }, target: { top: number; left: number }) {
-        const $ = this.$;
-        //  外壳到达x轴坐标
         const x: number = Math.abs(target.left - orgin.left);
-        //  外壳到达y轴坐标
         const y: number = Math.abs(target.top - orgin.top);
-        //  对角线长度
         const diagonal: number = utils.countDiagonal(x, y);
-        //  对角线角度
         const angle: number = Math.round((Math.asin(y / diagonal) / Math.PI * 180));
 
         //  脚印外壳
-        const $pawWrap = $(tpl.pawWrap);
+        const $pawWrap = utils.createElement(tpl.pawWrap) as HTMLElement;
         //  设置基础位置
-        $pawWrap.css(orgin);
+        $pawWrap.style.left = `${orgin.left}px`;
+        $pawWrap.style.top = `${orgin.top}px`;
         //  目标位置象限
         const quadrant: number = utils.countQuadrant(orgin, target);
         //  脚印列表
-        const $pawList = $pawWrap.find(".pet-paw-list");
+        const $pawList = $pawWrap.querySelector(".pet-paw-list") as HTMLElement;
         //  设置旋转角度及高度
-        $pawList.css({
-            "transform": `rotate(${utils.countAngle(quadrant, angle)}deg)`,
-            "height": diagonal
-        });
+        $pawList.style.transform = `rotate(${utils.countAngle(quadrant, angle)}deg)`;
+        $pawList.style.height = `${diagonal}px`;
         //  挂载脚印外壳，并且推入脚印外壳队列
-        $(window.document.body).prepend($pawWrap), this.$pawWrapQueue.push($pawWrap);
+        document.body.prepend($pawWrap);
+        this.pawWrapQueue.push($pawWrap);
         return { x, y, diagonal, angle, $pawList };
     }
 
@@ -911,7 +925,17 @@ class WebPet {
      */
     private toggleOperate(type: string = "show") {
         type = type == "show" ? "fadeIn" : "fadeOut";
-        this.$operate["stop"]()[type]();
+        if (type == "fadeIn") {
+            this.operate.style.display = "block";
+            this.operate.style.opacity = "1";
+        } else {
+            this.operate.style.opacity = "0";
+            setTimeout(() => {
+                if (this.operate.style.opacity === "0") {
+                    this.operate.style.display = "none";
+                }
+            }, 500);
+        }
         return this;
     }
 
@@ -920,8 +944,32 @@ class WebPet {
      * @param type 
      */
     private toggleMenu(type?: string) {
-        type = type ? type == "show" ? "fadeIn" : "fadeOut" : "fadeToggle";
-        this.$menu["stop"]()[type]();
+        if (type) {
+            type = type == "show" ? "fadeIn" : "fadeOut";
+        }
+        if (type == "fadeIn") {
+            this.menu.style.display = "block";
+            this.menu.style.opacity = "1";
+        } else if (type == "fadeOut") {
+            this.menu.style.opacity = "0";
+            setTimeout(() => {
+                if (this.menu.style.opacity === "0") {
+                    this.menu.style.display = "none";
+                }
+            }, 500);
+        } else {
+            if (this.menu.style.display === "none") {
+                this.menu.style.display = "block";
+                this.menu.style.opacity = "1";
+            } else {
+                this.menu.style.opacity = "0";
+                setTimeout(() => {
+                    if (this.menu.style.opacity === "0") {
+                        this.menu.style.display = "none";
+                    }
+                }, 500);
+            }
+        }
         return this;
     }
 
@@ -929,40 +977,39 @@ class WebPet {
      * 显示webpet
      */
     private show() {
-        const that = this;
-        if (that.$status == "hide") {
-            that.message("你好");
-            that.$container.fadeIn();
-            that.changeStatus("default");
+        if (this.status == "hide") {
+            this.message("你好");
+            this.container.style.display = "block";
+            this.changeStatus("default");
         } else {
             console.info("目标不在隐藏状态");
         }
+        return this;
     }
 
     /**
      * 隐藏webpet
-     * @param now 马上
-     * @param position 隐藏的位置
+     * @param immediate 是否立即隐藏
      */
-    private hide(now?: boolean) {
-        const that = this;
-        if (that.$status == "hide") {
+    private hide(immediate?: boolean) {
+        if (this.status == "hide") {
             console.info("目标已经隐藏了");
-        } else {
-            if (now) {
-                that.$container.fadeOut();
-                that.changeStatus("hide");
-            } else {
-                that.message("再见");
-                setTimeout(() => {
-                    that.$container.fadeOut();
-                    that.closeMessage(true);
-                    that.changeStatus("hide");
-                }, 3000);
-            }
+            return;
         }
+        if (immediate) {
+            this.container.style.display = "none";
+            this.changeStatus("hide");
+        } else {
+            this.message("再见");
+            setTimeout(() => {
+                this.container.style.display = "none";
+                this.closeMessage(true);
+                this.changeStatus("hide");
+            }, 3000);
+        }
+        return this;
     }
-
 }
 
 export default WebPet;
+export { WebPet };

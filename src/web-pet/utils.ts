@@ -1,14 +1,95 @@
 /**
- * 获取jquery依赖库
+ * 深度合并对象
  */
-function getJquery() {
-    return new Promise((resolve, reject) => {
-        const script: HTMLScriptElement = document.createElement("script");
-        script.type = "text/javascript";
-        script.src = "https://unpkg.com/jquery@3.7.1/dist/jquery.min.js";
-        script.onload = (res) => { resolve(res) };
-        script.onerror = reject;
-        document.head.appendChild(script);
+function deepMerge<T extends Record<string, any>>(target: T, source: any): T {
+    const output: any = { ...target };
+    if (isObject(target) && isObject(source)) {
+        Object.keys(source).forEach(key => {
+            if (isObject(source[key])) {
+                if (!(key in target)) {
+                    output[key] = source[key];
+                } else {
+                    output[key] = deepMerge(target[key], source[key]);
+                }
+            } else {
+                output[key] = source[key];
+            }
+        });
+    }
+    return output;
+}
+
+function isObject(item: any): item is Record<string, any> {
+    return item && typeof item === 'object' && !Array.isArray(item);
+}
+
+/**
+ * 创建 DOM 元素
+ */
+function createElement(html: string): HTMLElement {
+    const div = document.createElement('div');
+    div.innerHTML = html.trim();
+    return div.firstElementChild as HTMLElement;
+}
+
+/**
+ * 淡入
+ */
+function fadeIn(el: HTMLElement, duration = 500): Promise<void> {
+    return new Promise(resolve => {
+        el.style.opacity = '0';
+        el.style.display = 'block';
+        requestAnimationFrame(() => {
+            el.style.transition = `opacity ${duration}ms`;
+            el.style.opacity = '1';
+            setTimeout(resolve, duration);
+        });
+    });
+}
+
+/**
+ * 淡出
+ */
+function fadeOut(el: HTMLElement, duration = 500): Promise<void> {
+    return new Promise(resolve => {
+        el.style.opacity = '1';
+        requestAnimationFrame(() => {
+            el.style.transition = `opacity ${duration}ms`;
+            el.style.opacity = '0';
+            setTimeout(() => {
+                el.style.display = 'none';
+                resolve();
+            }, duration);
+        });
+    });
+}
+
+/**
+ * 动画
+ */
+function animate(el: HTMLElement, props: Record<string, number>, duration = 500): Promise<void> {
+    return new Promise(resolve => {
+        const start: Record<string, number> = {};
+        const keys = Object.keys(props);
+        keys.forEach(key => {
+            start[key] = parseFloat(getComputedStyle(el)[key]) || 0;
+        });
+        const startTime = performance.now();
+        
+        function step(now: number) {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            keys.forEach(key => {
+                const current = start[key] + (props[key] - start[key]) * progress;
+                (el.style as any)[key] = current + 'px';
+            });
+            if (progress < 1) {
+                requestAnimationFrame(step);
+            } else {
+                resolve();
+            }
+        }
+        requestAnimationFrame(step);
     });
 }
 
@@ -107,7 +188,7 @@ function getDeepAttrValue(obj: Record<string, any>, path: string, separator: str
  *      [招呼]
  *  ]
  */
-const defaultDictionary: Object = {
+const defaultDictionary: Record<string, any> = {
     answer: [
         { key: "你好,hello,雷猴", value: "你好" },
         { key: "名字,你叫什么名字", value: "为什么要告诉你" },
@@ -141,11 +222,15 @@ const defaultDictionary: Object = {
 };
 
 export {
-    getJquery,
+    deepMerge,
+    createElement,
+    fadeIn,
+    fadeOut,
+    animate,
     countMessageSize,
     countDiagonal,
     countAngle,
     countQuadrant,
     getDeepAttrValue,
     defaultDictionary
-}
+};

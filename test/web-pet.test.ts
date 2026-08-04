@@ -1,7 +1,4 @@
-import $ from 'jquery';
 import WebPet from '../src/index';
-
-(window as any).$ = $;
 
 describe('wetPet测试套件', () => {
 
@@ -40,8 +37,8 @@ describe('wetPet测试套件', () => {
 
         //  jsdom没有高度，这里吗
         describe("首次出现位置测试套件", () => {
-            console.info(pet.$container[0].offsetLeft);
-            console.info(pet.$container[0].offsetTop);
+            console.info(pet.container.offsetLeft);
+            console.info(pet.container.offsetTop);
         });
 
     });
