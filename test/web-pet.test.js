@@ -3,10 +3,17 @@ import WebPet from "../index.js";
 
 describe("Wagi Dog web pet", () => {
     let pet;
+    const initialViewport = { width: window.innerWidth, height: window.innerHeight };
+
+    const setViewport = (width, height) => {
+        Object.defineProperty(window, "innerWidth", { configurable: true, value: width, writable: true });
+        Object.defineProperty(window, "innerHeight", { configurable: true, value: height, writable: true });
+    };
 
     afterEach(() => {
         pet?.destroy();
         document.body.innerHTML = "";
+        setViewport(initialViewport.width, initialViewport.height);
     });
 
     test("mounts the Wagi Dog sprite renderer", () => {
@@ -52,6 +59,31 @@ describe("Wagi Dog web pet", () => {
         expect(document.querySelector(".wagi-pet__composer").classList).toContain("is-left");
     });
 
+    test("moves chat below Wagi Dog when neither side has enough space", () => {
+        setViewport(440, 768);
+        pet = new WebPet({
+            position: { left: 145, top: 120 },
+            action: { firstGreet: false, randomMove: false, randomSay: false }
+        });
+        pet.openChat();
+
+        expect(document.querySelector(".wagi-pet__composer").classList).toContain("is-below");
+    });
+
+    test("moves Wagi Dog up so a below chat panel fits", () => {
+        setViewport(440, 520);
+        const startingTop = 350;
+        pet = new WebPet({
+            position: { left: 145, top: startingTop },
+            action: { firstGreet: false, randomMove: false, randomSay: false }
+        });
+        pet.openChat();
+
+        const root = document.querySelector(".wagi-pet");
+        expect(document.querySelector(".wagi-pet__composer").classList).toContain("is-below");
+        expect(parseFloat(root.style.top)).toBeLessThan(startingTop);
+    });
+
     test("expands the reply bubble rightward when Wagi Dog is near the left edge", () => {
         pet = new WebPet({
             position: { left: 0, top: 160 },
@@ -60,6 +92,16 @@ describe("Wagi Dog web pet", () => {
         pet.say("Wag!");
 
         expect(document.querySelector(".wagi-pet__bubble").classList).toContain("is-right");
+    });
+
+    test("keeps the reply bubble leftward when Wagi Dog is near the right edge", () => {
+        pet = new WebPet({
+            position: { left: window.innerWidth - 160, top: 160 },
+            action: { firstGreet: false, randomMove: false, randomSay: false }
+        });
+        pet.say("Wag!");
+
+        expect(document.querySelector(".wagi-pet__bubble").classList).not.toContain("is-right");
     });
 
     test("runs lifecycle and state callbacks", () => {

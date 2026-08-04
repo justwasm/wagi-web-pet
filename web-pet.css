@@ -78,7 +78,7 @@
 .wagi-pet__bubble {
     position: absolute;
     bottom: calc(100% + 18px);
-    right: -34px;
+    right: 0;
     width: min(280px, 68vw);
     border: 3px solid var(--wagi-ink);
     border-radius: 16px 16px 4px 16px;
@@ -146,6 +146,13 @@
 .wagi-pet__composer.is-left {
     right: calc(100% + 22px);
     left: auto;
+}
+
+.wagi-pet__composer.is-below {
+    top: calc(100% + 24px);
+    right: auto;
+    bottom: auto;
+    left: var(--wagi-composer-left);
 }
 
 .wagi-pet__composer-label {

@@ -331,15 +331,41 @@ class WebPet {
    * readable. Prefer the side that fits the full panel, then the larger side.
    */
   positionComposer() {
-    const position = this.getPosition();
+    let position = this.getPosition();
     const pet = this.visualSize();
-    const composerWidth = Math.min(304, window.innerWidth * 0.76);
+    const composerRect = this.composer.getBoundingClientRect();
+    const composerWidth = composerRect.width || Math.min(304, window.innerWidth * 0.76);
+    const composerHeight = composerRect.height || 104;
     const gutter = 24;
-    const leftSpace = position.left;
-    const rightSpace = window.innerWidth - position.left - pet.width;
-    const placeLeft = rightSpace < composerWidth + gutter && leftSpace >= rightSpace;
+    const viewportInset = 8;
+    const leftSpace = position.left - gutter;
+    const rightSpace = window.innerWidth - position.left - pet.width - gutter;
+    const fitsRight = rightSpace >= composerWidth;
+    const fitsLeft = leftSpace >= composerWidth;
+    const placeBelow = !fitsRight && !fitsLeft;
+    const placeLeft = !placeBelow && !fitsRight && fitsLeft;
+
+    if (placeBelow) {
+      const belowTop = position.top + pet.height + gutter;
+      const overflow = belowTop + composerHeight + viewportInset - window.innerHeight;
+      if (overflow > 0) {
+        const adjustedTop = Math.max(viewportInset, position.top - overflow);
+        if (adjustedTop !== position.top) {
+          this.root.style.top = `${adjustedTop}px`;
+          position = { ...position, top: adjustedTop };
+        }
+      }
+
+      const centeredLeft = position.left + pet.width / 2 - composerWidth / 2;
+      const viewportLeft = Math.max(viewportInset, Math.min(centeredLeft, window.innerWidth - composerWidth - viewportInset));
+      this.composer.style.setProperty("--wagi-composer-left", `${viewportLeft - position.left}px`);
+    } else {
+      this.composer.style.removeProperty("--wagi-composer-left");
+    }
+
     this.composer.classList.toggle("is-left", placeLeft);
-    this.composer.classList.toggle("is-right", !placeLeft);
+    this.composer.classList.toggle("is-right", !placeBelow && !placeLeft);
+    this.composer.classList.toggle("is-below", placeBelow);
   }
   /**
    * Keep the reply bubble on-screen. Normally it expands leftward above the
