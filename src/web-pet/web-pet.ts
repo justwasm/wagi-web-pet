@@ -423,7 +423,7 @@ class WebPet {
                         //  马上关闭
                         that.closeMessage(true);
                     }
-                    $.isFunction(item.fn) ? item.fn.call(that) : $.noop;
+                    typeof item.fn === "function" ? item.fn.call(that) : $.noop;
                 }).addClass(type);
                 $msgOperate.append($msgBtn);
             });
@@ -729,7 +729,7 @@ class WebPet {
      */
     private trigger(event: string) {
         const on = this.options.on;
-        this.$.isFunction(on[event]) && on[event].call(this);
+        typeof on[event] === "function" && on[event].call(this);
         return this;
     }
 
@@ -845,7 +845,7 @@ class WebPet {
                 that.changeStatus("default");
                 that.cleanPawWrap();
                 that.stopMove();
-                $.isFunction(callback) && callback();
+                typeof callback === "function" && callback();
             }
         });
         return that;
