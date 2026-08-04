@@ -1,13 +1,12 @@
 import $ from 'jquery';
-import WebPet from '../src';
+import WebPet from '../src/index';
 
-window.$ = $;
+(window as any).$ = $;
 
 describe('wetPet测试套件', () => {
 
     test('可以实例化，并且是构造函数的实例。', () => {
         const pet = new WebPet();
-
         expect(pet.constructor).toBe(WebPet);
     });
 
@@ -23,7 +22,7 @@ describe('wetPet测试套件', () => {
             }
         };
 
-        const pet = new WebPet(opt);
+        const pet = new WebPet(opt) as any;
 
         const options = pet.options;
 
@@ -48,17 +47,18 @@ describe('wetPet测试套件', () => {
     });
 
     test('webPet生命周期钩子运行正常', (done) => {
+        let mountedCalled = false;
         new WebPet({
             on: {
-                create() {
-                    done();
+                created() {
+                    mountedCalled = true;
                 },
                 mounted() {
+                    expect(mountedCalled).toBe(true);
                     done();
                 }
             }
         });
-
     });
 
 });

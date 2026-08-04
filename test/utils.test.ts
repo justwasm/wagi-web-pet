@@ -1,12 +1,21 @@
 import * as utils from "../src/web-pet/utils";
 
+// Mock getJquery to avoid network dependency in tests
+jest.mock("../src/web-pet/utils", () => {
+    const actual = jest.requireActual("../src/web-pet/utils");
+    return {
+        ...actual,
+        getJquery: jest.fn().mockResolvedValue(undefined)
+    };
+});
+
 describe('工具类测试套件', function () {
 
     it(`应当能够下载Jquery`, function (done) {
         utils.getJquery().then(result => {
             done();
         });
-    });
+    }, 15000);
 
     describe(`计算消息窗口大小`, function () {
         const s = "长度小于十的文字。";

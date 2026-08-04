@@ -5,7 +5,7 @@ function getJquery() {
     return new Promise((resolve, reject) => {
         const script: HTMLScriptElement = document.createElement("script");
         script.type = "text/javascript";
-        script.src = "https://cdn.bootcss.com/jquery/3.3.1/jquery.min.js";
+        script.src = "https://unpkg.com/jquery@3.7.1/dist/jquery.min.js";
         script.onload = (res) => { resolve(res) };
         script.onerror = reject;
         document.head.appendChild(script);
@@ -71,11 +71,11 @@ function countAngle(quadrant: number, angle: number) {
  * @param orgin 
  * @param target 
  */
-function countQuadrant(orgin, target) {
+function countQuadrant(orgin: { left: number; top: number }, target: { left: number; top: number }) {
     const x: string = target.left - orgin.left > 0 ? "1" : "0";
     const y: string = target.top - orgin.top > 0 ? "1" : "0";
 
-    const quadrant = {
+    const quadrant: Record<string, number> = {
         "11": 4,
         "01": 3,
         "00": 2,
@@ -91,7 +91,7 @@ function countQuadrant(orgin, target) {
  * @param path 属性
  * @param separator 分隔符
  */
-function getDeepAttrValue(obj: object, path: string, separator: string) {
+function getDeepAttrValue(obj: Record<string, any>, path: string, separator: string) {
     let value: any;
     path.split(separator).forEach((item, i) => {
         i ? value = value[item] : value = obj[item];

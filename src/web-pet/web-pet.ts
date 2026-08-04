@@ -197,6 +197,8 @@ class WebPet {
         if (!window["$"] || !window["$"].fn) {
             utils.getJquery().then(() => {
                 that.create(options);
+            }).catch(err => {
+                console.error("Failed to load jQuery:", err);
             });
         } else {
             that.create(options);
