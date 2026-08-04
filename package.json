@@ -2,7 +2,7 @@
   "name": "wagi-web-pet",
   "version": "0.3.0",
   "description": "Wagi Dog, a zero-build ESM pet for the browser",
-  "repository": "https://github.com/btwiuse/wagi-web-pet",
+  "repository": "https://github.com/justwasm/wagi-web-pet",
   "type": "module",
   "main": "./index.js",
   "module": "./index.js",

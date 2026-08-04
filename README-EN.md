@@ -24,9 +24,9 @@ new WebPet({
 The public GitHub repository can be consumed directly as a browser library, without first publishing to npm. In production, replace `@master` with a Git tag or commit SHA to pin the version.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/web-pet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/justwasm/wagi-web-pet@master/web-pet.css">
 <script type="module">
-  import WebPet from "https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/index.js";
+  import WebPet from "https://cdn.jsdelivr.net/gh/justwasm/wagi-web-pet@master/index.js";
 
   new WebPet();
 </script>

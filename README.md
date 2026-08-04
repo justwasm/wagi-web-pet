@@ -34,9 +34,9 @@ npx serve .
 这个公开 GitHub 仓库可直接作为浏览器库使用，无需先发布到 npm。生产环境请将 `@master` 换成具体的 Git tag 或 commit SHA，以固定版本。
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/web-pet.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/justwasm/wagi-web-pet@master/web-pet.css">
 <script type="module">
-  import WebPet from "https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/index.js";
+  import WebPet from "https://cdn.jsdelivr.net/gh/justwasm/wagi-web-pet@master/index.js";
 
   new WebPet();
 </script>
