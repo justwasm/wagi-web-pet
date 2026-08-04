@@ -9,6 +9,10 @@ div.web-pet {
     z-index: 9999;
 }
 
+div.web-pet * {
+    box-sizing: border-box;
+}
+
 div.web-pet > div.pet {
     width: 100px;
     height: 100px;

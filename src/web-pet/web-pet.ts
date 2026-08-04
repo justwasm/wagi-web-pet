@@ -285,8 +285,8 @@ class WebPet {
             this.onContentEvent($content, i);
 
             operateList.appendChild($btn);
+            $content.appendChild($return_btn);
             switchAnimate.appendChild($content);
-            switchAnimate.appendChild($return_btn);
         }
         return $operate;
     }
