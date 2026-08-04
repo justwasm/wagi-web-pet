@@ -10,7 +10,7 @@
     "pet"
   ],
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --minify --outfile=dist/webPet.min.js --format=iife --external:jquery && sass src/web-pet/web-pet.scss:dist/web-pet.css --no-source-map",
+    "build": "esbuild src/index.ts --bundle --minify --outfile=dist/webPet.min.js --format=iife --external:jquery",
     "dev": "esbuild src/index.ts --bundle --outfile=dist/webPet.min.js --format=iife --external:jquery --watch & sleep 2 && npx serve .",
     "test": "jest --config ./test/jest.conf.js",
     "types": "tsc --emitDeclarationOnly"
@@ -27,7 +27,6 @@
     "jest-environment-jsdom": "^29.7.0",
     "jest-localstorage-mock": "^2.0.0",
     "jquery": "^3.7.1",
-    "sass": "^1.69.0",
     "ts-jest": "^29.4.12",
     "typescript": "^5.0.0"
   }
