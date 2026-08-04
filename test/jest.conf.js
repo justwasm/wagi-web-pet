@@ -7,7 +7,7 @@ module.exports = {
         "js"
     ],
     transform: {
-        '^.+\\.tsx?$': 'ts-jest',
+        '^.+\\.tsx?$': '@swc/jest',
         '^.+\\.(scss|css)$': "jest-css-modules-transform"
     },
     testRegex: '(/__tests__/.*|(\\.|/)(test|spec))\\.(jsx?|tsx?)$',
