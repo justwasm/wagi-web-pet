@@ -107,27 +107,28 @@ interface analyticsData {
 }
 
 class WebPet {
+    [key: string]: any;
 
     //  私有jquery
-    private $;
+    private $: any;
     //  容器外壳
-    private $container;
+    private $container: any;
     //  pet
-    private $pet;
+    private $pet: any;
     //  消息外壳
-    private $message;
+    private $message: any;
     //  消息展示容器
-    private $msg;
+    private $msg: any;
     //  菜单
-    private $menu;
+    private $menu: any;
     //  操作区域
-    private $operate;
+    private $operate: any;
     /**
      * 状态
      * default  默认
      * move     移动
      */
-    private $status;
+    private $status: string = "";
     //  脚印外壳队列
     private $pawWrapQueue: Array<any> = [];
     //  分析数据
@@ -194,14 +195,14 @@ class WebPet {
             throw new Error("Sorry, I can only play in the browser.")
         };
 
-        if (!window["$"] || !window["$"].fn) {
+        if (!(window as any)["$"] || !(window as any)["$"].fn) {
             utils.getJquery().then(() => {
-                that.create(options);
+                that.create(options || {});
             }).catch(err => {
                 console.error("Failed to load jQuery:", err);
             });
         } else {
-            that.create(options);
+            that.create(options || {});
         }
     }
 
@@ -210,7 +211,7 @@ class WebPet {
      * @param options WebPet配置
      */
     private create(options: WebPetOptions) {
-        this.$ = window["$"];
+        this.$ = (window as any)["$"];
 
         options && (this.options = this.$.extend(true, {}, this.options, options));
 
@@ -240,7 +241,7 @@ class WebPet {
         });
         this.$msg = this.$message.find("div.pet-msg");
         this.$menu = $(tpl.menu).on("click", (e: MouseEvent) => {
-            this[$(e.target).data("fn")]().toggleMenu("fadeOut");
+            this[$(e.target).data("fn") as string]().toggleMenu("fadeOut");
         });
         this.$operate = this.initOperate();
 
@@ -271,10 +272,10 @@ class WebPet {
         const that = this;
         const $operate = $(tpl.operate);
         for (let i in that.options.operate) {
-            const $btn = $(tpl[`${i}Btn`]).on("click", function () {
+            const $btn = $(tpl[`${i}Btn` as keyof typeof tpl]).on("click", function () {
                 return that.toggleOperateContent(i);
             });
-            const $content = $(tpl[`${i}Content`]);
+            const $content = $(tpl[`${i}Content` as keyof typeof tpl]);
             const $return_btn = $(tpl.returnBtn).on("click", function () {
                 return that.toggleOperateContent();
             });
@@ -291,15 +292,16 @@ class WebPet {
      * @param $content 
      * @param type 切换的类型
      */
-    private onContentEvent($content, type: string) {
+    private onContentEvent($content: any, type: string) {
         const that = this;
         if (type == "chat") {
             $content.on("keydown", function (e: KeyboardEvent) {
                 if (e.keyCode == 13) {
                     //  生成回复内容
-                    that.initAnswer(e.target["value"]);
+                    const target = e.target as HTMLInputElement;
+                    that.initAnswer(target.value);
                     //  清空输入框内容
-                    e.target["value"] = "";
+                    target.value = "";
                 }
             });
         }
@@ -321,11 +323,11 @@ class WebPet {
      * @param value 用户输入的内容
      */
     private initAnswer(value: string) {
-        const server = this.options.server;
+        const server = this.options.server || {};
         
         const question = value;
 
-        let questions: any = localStorage.questions;
+        let questions: any = (localStorage as any).questions;
         
         if(questions) {
             questions = [...JSON.parse(decodeURIComponent(questions)), question];
@@ -333,22 +335,22 @@ class WebPet {
             questions = [question];
         }
 
-        localStorage.questions = encodeURIComponent(JSON.stringify(questions));
+        (localStorage as any).questions = encodeURIComponent(JSON.stringify(questions));
         //  当存在服务端配置
-        server.answer.url ? this.answerFromServer(value) : this.answerFromBrowser(value);
+        (server.answer?.url) ? this.answerFromServer(value) : this.answerFromBrowser(value);
     }
 
     /**
      * 根据服务端配置，请求拉取消息
      * @param value 用户输入的内容
      */
-    private answerFromServer(value) {
+    private answerFromServer(value: string) {
         const that = this;
         const $ = that.$;
-        const server = that.options.server;
-        const opt = $.extend(true, server.answer, {
+        const server = that.options.server || {};
+        const opt = $.extend(true, server.answer || {}, {
             data: { msg: value },
-            success: function (result) {
+            success: function (result: any) {
                 const answerText = utils.getDeepAttrValue(result, opt.dataPath, opt.separator);
                 that.message(answerText);
             },
@@ -362,10 +364,10 @@ class WebPet {
      * @param value 
      */
     private answerFromBrowser(value: string) {
-        const petDictionary: Array<any> = JSON.parse(localStorage.getItem("petDictionary"));
+        const petDictionary: any = JSON.parse(localStorage.getItem("petDictionary") || "[]");
         let answerText: string = "";
         try {
-            petDictionary["answer"].forEach(item => {
+            (petDictionary.answer || []).forEach((item: any) => {
                 if (item.key.includes(value)) {
                     answerText = item.value;
                 }
@@ -413,7 +415,7 @@ class WebPet {
         } else {
             $state.type = "confirm";
             that.$msg.text(param.text);
-            param.btnList.forEach(item => {
+            param.btnList.forEach((item: any) => {
                 const type = item.type;
                 if (!"confirm,cancel".includes(type)) {
                     throw new Error("type必须是confirm, cancel之一。");
@@ -501,7 +503,7 @@ class WebPet {
     private recordData() {
         const timing = window.performance.timing;
         const navigator = window.navigator
-        const sessionInfo = this.$analyticsData.sessionInfo;
+        const sessionInfo = this.$analyticsData.sessionInfo || {};
 
         //  语言
         sessionInfo.language = navigator.language;
@@ -516,6 +518,7 @@ class WebPet {
         //  总下载时间
         sessionInfo.loaded = timing.loadEventStart - timing.navigationStart;
 
+        this.$analyticsData.sessionInfo = sessionInfo;
         return this;
     }
 
@@ -526,7 +529,7 @@ class WebPet {
         const $container = that.$container;
         const $pet = that.$pet;
         const options = that.options;
-        const action = options.action;
+        const action = options.action || {};
         let isMousedown: boolean = false;
         let isMove: boolean = false;
         let _x: number;
@@ -538,17 +541,17 @@ class WebPet {
             //  设置随机移动倒计时
             action.randomMove && (window.setInterval(function () {
                 that.$status != "hide" && that.randomMove();
-            }, action.interval.randomMove));
+            }, (action.interval || {}).randomMove || 35000));
             //  设置随机说话倒计时
             action.randomSay && (window.setInterval(function () {
                 that.$status != "hide" && that.randomSay();
-            }, action.interval.randomSay));
+            }, (action.interval || {}).randomSay || 30000));
 
         }, 5000);
 
-        options.server.report.url && (function () {
-            if(!window["webPetOnReport"]) {
-                window["webPetOnReport"] = true;
+        (options.server?.report?.url) && (function () {
+            if(!(window as any)["webPetOnReport"]) {
+                (window as any)["webPetOnReport"] = true;
                 window.addEventListener('unload', function () {
                     that.recordData();
                     return that.report.call(that);
@@ -605,7 +608,9 @@ class WebPet {
             })
             .bind("contextmenu", function () { return false; })
             .mouseover(function () {
-                that.$analyticsData.operateInfo.hoverPet++;
+                const operateInfo = that.$analyticsData.operateInfo || { hoverPet: 0 };
+                let hoverPet = operateInfo.hoverPet || 0;
+                hoverPet++;
                 that.initiativeSay("conversation", "hover", 5);
             });
 
@@ -615,8 +620,8 @@ class WebPet {
              * 1. 显示底部菜单
              */
             .mouseover(function (e: MouseEvent) {
-                const $target = e.target;
-                const className = $target["className"];
+                const $target = e.target as HTMLElement;
+                const className = $target.className;
                 const mouseInMsgBox = className == "pet-message" || $($target).parents(".pet-message").length;
 
                 //  触摸信息框，不会显示菜单
@@ -631,10 +636,10 @@ class WebPet {
              * 1. 隐藏底部菜单
              */
             .mouseout(function (e: MouseEvent) {
-                const $target = e.target;
-                const nodeName = $target["nodeName"];
-                const className = $target["className"];
-                const activeEle = document.activeElement;
+                const $target = e.target as HTMLElement;
+                const nodeName = $target.nodeName;
+                const className = $target.className;
+                const activeEle = document.activeElement as HTMLElement;
                 //  触摸区域为操作区域不隐藏
                 if (nodeName == "div" && className == "pet-operate") { }
                 //  当前激活控件为聊天窗口，不隐藏
@@ -664,8 +669,8 @@ class WebPet {
     private countFirstPosition() {
         const w: number = document.body.offsetWidth;
         const h: number = document.documentElement.clientHeight;
-        const firstPosition: string | object = this.options.firstPosition;
-        const position = {
+        const firstPosition: string | object = this.options.firstPosition || "rightLower";
+        const position: Record<string, { left: number; top: number }> = {
             top: { left: w / 2 - 150, top: 0 },
             rightUpper: { left: w - 150, top: 0 },
             right: { left: w - 150, top: h / 2 - 150 },
@@ -675,7 +680,7 @@ class WebPet {
             left: { left: 0, top: h / 2 - 150 },
             leftUpper: { left: 0, top: 0 }
         }
-        this.$container.css(typeof firstPosition == "object" ? firstPosition : position[firstPosition]);
+        this.$container.css(typeof firstPosition == "object" ? firstPosition : position[firstPosition as string]);
     }
 
     /**
@@ -684,25 +689,28 @@ class WebPet {
     private report() {
         const data = this.$analyticsData;
         
-        const sessionInfo = data.sessionInfo;
+        const sessionInfo = data.sessionInfo || {};
         //  本次会话结束时间
         sessionInfo.endTime = new Date().getTime();
         //  计算会话总时长
-        sessionInfo.sessionTime = sessionInfo.endTime - sessionInfo.startTime;
+        const startTime = sessionInfo.startTime || 0;
+        sessionInfo.sessionTime = sessionInfo.endTime - startTime;
         
         //  存在聊天内容
-        if(localStorage.questions) {
-            const questions = JSON.parse(decodeURIComponent(localStorage.questions));
+        if((localStorage as any).questions) {
+            const questions = JSON.parse(decodeURIComponent((localStorage as any).questions));
             data.chatInfo = questions;
-            localStorage.questions = "";
+            (localStorage as any).questions = "";
         }
 
-        const {url, headers} = this.options.server.report;
+        const reportConfig = this.options.server?.report || { url: "", headers: { type: "application/x-www-form-urlencoded" } };
+        const url = reportConfig.url;
+        const headers = reportConfig.headers || { type: "application/x-www-form-urlencoded" };
 
-        if (navigator.sendBeacon) {
+        if (url && navigator.sendBeacon) {
             const blob = new Blob([JSON.stringify(data)], headers);
             navigator.sendBeacon(url, blob);
-        } else {
+        } else if (url) {
             this.$.ajax({
                 url,
                 method: "POST",
@@ -717,7 +725,8 @@ class WebPet {
      * @param status 状态名称
      */
     private changeStatus(status: string) {
-        const img = this.options.statusImg[status] || this.options.statusImg["default"];
+        const statusImg = this.options.statusImg || { default: "" };
+        const img = statusImg[status as keyof typeof statusImg] || statusImg.default || "";
         this.$status = status;
         this.$pet.attr("style", `background-image: url(${img})`);
         return this;
@@ -728,8 +737,9 @@ class WebPet {
      * @param event 事件名称
      */
     private trigger(event: string) {
-        const on = this.options.on;
-        typeof on[event] === "function" && on[event].call(this);
+        const on = this.options.on || {};
+        const handler = on[event as keyof typeof on];
+        typeof handler === "function" && handler.call(this);
         return this;
     }
 
@@ -772,8 +782,8 @@ class WebPet {
      */
     private initiativeSay(type: string, key: string, percent: number = 100) {
         if (this.$message.data("state").type == "default") {
-            const defaultDictionary = utils.defaultDictionary[type];
-            const afterFilter = defaultDictionary.filter(item => {
+            const defaultDictionary = (utils.defaultDictionary as any)[type] || [];
+            const afterFilter = defaultDictionary.filter((item: any) => {
                 if (item["key"].split(",").includes(key)) {
                     return item;
                 }
@@ -796,7 +806,7 @@ class WebPet {
      * @param speed 移动速度
      * @param callback 回调
      */
-    private randomMove(position?, speed?: number, callback?: Function) {
+    private randomMove(position?: { top: number; left: number }, speed?: number, callback?: Function) {
         const that = this;
         const $ = that.$;
         const orgin = {
@@ -806,14 +816,14 @@ class WebPet {
         const target = position || { top: 0, left: 0 };
         const offset: Array<number> = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.75, -0.1, -0.2, -0.3, -0.4, -0.5, -0.6, -0.7, -0.75];
 
-        !position && ["top", "left"].forEach((direction: string) => {
-            const length: number = "top" == direction ? document.body.offsetHeight : document.body.offsetWidth;
+        !position && ["top", "left"].forEach((direction) => {
+            const length: number = direction == "top" ? document.body.offsetHeight : document.body.offsetWidth;
             const distant: number = Math.floor(Math.random() * offset.length);
             const value: number = length / 2 * (1 + offset[distant]);
-            target[direction] = value;
+            (target as any)[direction] = value;
         });
 
-        let pawWrap;
+        let pawWrap: any;
         let pawStart: number = 30;
 
         that.options.footPrint && (pawWrap = that.initPawWrap(orgin, target));
@@ -841,7 +851,7 @@ class WebPet {
                 }
             },
             complete: function () {
-                pawStart = null;
+                pawStart = null as any;
                 that.changeStatus("default");
                 that.cleanPawWrap();
                 that.stopMove();
@@ -866,7 +876,7 @@ class WebPet {
      * @param orgin 
      * @param target 
      */
-    private initPawWrap(orgin, target) {
+    private initPawWrap(orgin: { top: number; left: number }, target: { top: number; left: number }) {
         const $ = this.$;
         //  外壳到达x轴坐标
         const x: number = Math.abs(target.left - orgin.left);
