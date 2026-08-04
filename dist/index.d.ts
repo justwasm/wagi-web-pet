@@ -1,4 +1,4 @@
 import WebPet from './web-pet/web-pet';
-export { WebPet };
 export default WebPet;
+export { WebPet };
 //# sourceMappingURL=index.d.ts.map

@@ -72,7 +72,7 @@ function animate(el: HTMLElement, props: Record<string, number>, duration = 500)
         const start: Record<string, number> = {};
         const keys = Object.keys(props);
         keys.forEach(key => {
-            start[key] = parseFloat(getComputedStyle(el)[key]) || 0;
+            start[key] = parseFloat((getComputedStyle(el) as any)[key]) || 0;
         });
         const startTime = performance.now();
         

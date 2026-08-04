@@ -1,7 +1,23 @@
 /**
- * 获取jquery依赖库
+ * 深度合并对象
  */
-declare function getJquery(): Promise<unknown>;
+declare function deepMerge<T extends Record<string, any>>(target: T, source: any): T;
+/**
+ * 创建 DOM 元素
+ */
+declare function createElement(html: string): HTMLElement;
+/**
+ * 淡入
+ */
+declare function fadeIn(el: HTMLElement, duration?: number): Promise<void>;
+/**
+ * 淡出
+ */
+declare function fadeOut(el: HTMLElement, duration?: number): Promise<void>;
+/**
+ * 动画
+ */
+declare function animate(el: HTMLElement, props: Record<string, number>, duration?: number): Promise<void>;
 /**
  * 计算消息窗口大小
  * @param text
@@ -21,7 +37,7 @@ declare function countDiagonal(x: number, y: number): number;
  * @param quadrant 象限
  * @param angle 角度
  */
-declare function countAngle(quadrant: number, angle: number): number;
+declare function countAngle(quadrant: number, angle: number): number | undefined;
 /**
  * 基于页面左上角的坐标，计算位置象限
  * @param orgin
@@ -49,6 +65,6 @@ declare function getDeepAttrValue(obj: Record<string, any>, path: string, separa
  *      [招呼]
  *  ]
  */
-declare const defaultDictionary: Object;
-export { getJquery, countMessageSize, countDiagonal, countAngle, countQuadrant, getDeepAttrValue, defaultDictionary };
+declare const defaultDictionary: Record<string, any>;
+export { deepMerge, createElement, fadeIn, fadeOut, animate, countMessageSize, countDiagonal, countAngle, countQuadrant, getDeepAttrValue, defaultDictionary };
 //# sourceMappingURL=utils.d.ts.map

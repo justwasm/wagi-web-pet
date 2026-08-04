@@ -1,7 +1,7 @@
 {
   "name": "web-pet",
   "version": "0.2.0",
-  "description": "a pet for you webpage",
+    "description": "Wagi Dog, a Codex-compatible WebAssembly runtime pet for the browser",
   "repository": "https://github.com/onaug6th/web-pet",
   "main": "dist/webPet.min.js",
   "types": "dist/src/index.d.ts",
@@ -20,8 +20,8 @@
     "pet"
   ],
   "scripts": {
-    "build": "esbuild src/index.ts --bundle --minify --outfile=dist/webPet.min.js --format=iife --external:jquery",
-    "dev": "esbuild src/index.ts --bundle --outfile=dist/webPet.min.js --format=iife --external:jquery --watch & sleep 2 && npx serve .",
+    "build": "esbuild src/index.ts --bundle --minify --outfile=dist/webPet.min.js --format=iife && cp src/web-pet.css dist/web-pet.css && mkdir -p dist/web-pet && cp src/web-pet/wagi-dog.webp dist/web-pet/wagi-dog.webp",
+    "dev": "npm run build && npx serve .",
     "test": "jest --config ./test/jest.conf.js",
     "types": "tsc --emitDeclarationOnly"
   },
