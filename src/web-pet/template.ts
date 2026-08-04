@@ -42,7 +42,7 @@ const container: string = `<div class="web-pet"></div>`;
         //  操作区域-聊天按钮
         const chatBtn: string =
             `<a>
-                <img class="emoji" alt="chat" height="20" width="20" src="https://github.githubassets.com/images/icons/emoji/speech_balloon.png">
+                <img class="emoji" alt="chat" height="20" width="20" src="src/web-pet/speech_balloon.png">
             </a>`;
 
         //  操作区域-聊天区域

@@ -156,9 +156,9 @@ class WebPet {
             randomSay: true
         },
         statusImg: {
-            default: "https://web-pet-1253668581.cos.ap-chengdu.myqcloud.com/default.png",
-            hover: "https://web-pet-1253668581.cos.ap-chengdu.myqcloud.com/move.png",
-            move: "https://web-pet-1253668581.cos.ap-chengdu.myqcloud.com/default.png"
+            default: "src/web-pet/default.png",
+            hover: "src/web-pet/move.png",
+            move: "src/web-pet/default.png"
         },
         server: {
             answer: {
