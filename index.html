@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Wagi Dog · web-pet</title>
-    <link rel="stylesheet" href="src/web-pet.css">
+    <link rel="stylesheet" href="./web-pet.css">
     <style>
         body { margin: 0; min-height: 100vh; background: #fffaf2; color: #160d3d; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
         main { width: min(760px, calc(100% - 48px)); margin: 0 auto; padding: 11vh 0 180px; }
@@ -24,8 +24,9 @@
         <div class="chips"><span>drag me</span><span>right click = chat</span><span>pet me</span><span>nine desktop states</span></div>
         <p class="hint">Wagi will take a short walk occasionally. The chat adapter is local in this demo; pass an async responder in production to connect your own service.</p>
     </main>
-    <script src="dist/webPet.min.js"></script>
-    <script>
+    <script type="module">
+        import WebPet from "./index.js";
+
         new WebPet({
             chat: {
                 responder: async (message) => {

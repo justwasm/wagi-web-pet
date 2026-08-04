@@ -1,7 +1,8 @@
-import WebPet from "../src/index";
+import { afterEach, describe, expect, jest, test } from "@jest/globals";
+import WebPet from "../index.js";
 
 describe("Wagi Dog web pet", () => {
-    let pet: WebPet;
+    let pet;
 
     afterEach(() => {
         pet?.destroy();
@@ -11,7 +12,7 @@ describe("Wagi Dog web pet", () => {
     test("mounts the Wagi Dog sprite renderer", () => {
         pet = new WebPet({ action: { firstGreet: false, randomMove: false, randomSay: false } });
 
-        const sprite = document.querySelector(".wagi-pet__sprite") as HTMLElement;
+        const sprite = document.querySelector(".wagi-pet__sprite");
         expect(sprite).not.toBeNull();
         expect(sprite.style.backgroundImage).toContain("wagi-dog.webp");
         expect(sprite.style.backgroundSize).toBe("1198.08px 1460.16px");
@@ -21,7 +22,7 @@ describe("Wagi Dog web pet", () => {
         pet = new WebPet({ action: { firstGreet: false, randomMove: false, randomSay: false }, scale: 1 });
         pet.setState("review");
 
-        const sprite = document.querySelector(".wagi-pet__sprite") as HTMLElement;
+        const sprite = document.querySelector(".wagi-pet__sprite");
         expect(sprite.style.backgroundPosition).toBe("0px -1664px");
     });
 
@@ -32,10 +33,10 @@ describe("Wagi Dog web pet", () => {
         });
         pet.openChat();
 
-        const composer = document.querySelector(".wagi-pet__composer") as HTMLFormElement;
+        const composer = document.querySelector(".wagi-pet__composer");
         expect(composer.hidden).toBe(false);
         expect(composer.classList).toContain("is-right");
-        expect((document.querySelector(".wagi-pet") as HTMLElement).dataset.state).toBe("waiting");
+        expect(document.querySelector(".wagi-pet").dataset.state).toBe("waiting");
 
         pet.closeChat();
         expect(composer.hidden).toBe(true);
@@ -48,7 +49,7 @@ describe("Wagi Dog web pet", () => {
         });
         pet.openChat();
 
-        expect((document.querySelector(".wagi-pet__composer") as HTMLElement).classList).toContain("is-left");
+        expect(document.querySelector(".wagi-pet__composer").classList).toContain("is-left");
     });
 
     test("expands the reply bubble rightward when Wagi Dog is near the left edge", () => {
@@ -58,7 +59,7 @@ describe("Wagi Dog web pet", () => {
         });
         pet.say("Wag!");
 
-        expect((document.querySelector(".wagi-pet__bubble") as HTMLElement).classList).toContain("is-right");
+        expect(document.querySelector(".wagi-pet__bubble").classList).toContain("is-right");
     });
 
     test("runs lifecycle and state callbacks", () => {

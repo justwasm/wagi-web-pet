@@ -1,13 +1,18 @@
 # Wagi Dog for the web
 
-A browser companion rendered from the same Wagi Dog `8×9` spritesheet used by the desktop pet. It preserves the desktop state rows, frame counts, and timing.
+A zero-build, ESM-first browser companion rendered from the same Wagi Dog `8×9` spritesheet used by the desktop pet. It preserves the desktop state rows, frame counts, and timing.
 
-Run `npm install && npm run build`, serve this directory, then open `index.html`.
+Run `npx serve .`, then open `index.html`. No install or build step is required.
 
-```js
+```html
+<link rel="stylesheet" href="/web-pet.css">
+<script type="module">
+import WebPet from "/index.js";
+
 new WebPet({
   chat: { responder: async (message) => `Wag! I heard: ${message}` }
 });
+</script>
 ```
 
 ## Load via jsDelivr
@@ -15,15 +20,16 @@ new WebPet({
 The public GitHub repository can be consumed directly as a browser library, without first publishing to npm. In production, replace `@master` with a Git tag or commit SHA to pin the version.
 
 ```html
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/dist/web-pet.css">
-<script src="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/dist/webPet.min.js"></script>
-<script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/web-pet.css">
+<script type="module">
+  import WebPet from "https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/index.js";
+
   new WebPet();
 </script>
 ```
 
-The atlas is resolved relative to the script automatically, so keep the two URLs on the same version.
+The atlas is resolved relative to the module through `import.meta.url`, so keep the two URLs on the same version.
 
-Deploy `dist/webPet.min.js`, `dist/web-pet.css`, and `dist/web-pet/wagi-dog.webp` together. Use `spriteUrl` to host the atlas elsewhere.
+Deploy `index.js`, `web-pet.js`, `web-pet.css`, and `wagi-dog.webp` together. Use `spriteUrl` to host the atlas elsewhere.
 
 MIT
