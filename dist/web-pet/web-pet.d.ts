@@ -88,6 +88,11 @@ declare class WebPet {
      * readable. Prefer the side that fits the full panel, then the larger side.
      */
     private positionComposer;
+    /**
+     * Keep the reply bubble on-screen. Normally it expands leftward above the
+     * pet; at the left edge it expands rightward and moves its tail with it.
+     */
+    private positionBubble;
     private hideBubble;
 }
 export default WebPet;

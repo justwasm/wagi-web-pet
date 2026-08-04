@@ -143,6 +143,7 @@ class WebPet {
     public say(message: string, duration = 4300): this {
         window.clearTimeout(this.bubbleTimer);
         this.bubbleText.textContent = message;
+        this.positionBubble();
         this.bubble.hidden = false;
         this.bubble.classList.add("is-visible");
         if (duration > 0) {
@@ -204,12 +205,12 @@ class WebPet {
         this.composer.className = "wagi-pet__composer";
         this.composer.hidden = true;
         this.composer.innerHTML = `
+            <button class="wagi-pet__composer-close" type="button" aria-label="Close chat">×</button>
             <label class="wagi-pet__composer-label" for="wagi-chat">Chat with Wagi Dog</label>
             <div class="wagi-pet__composer-row">
                 <input id="wagi-chat" maxlength="240" autocomplete="off" />
                 <button type="submit" aria-label="Send message">↗</button>
             </div>
-            <button class="wagi-pet__composer-close" type="button">close</button>
         `;
         this.input = this.composer.querySelector("input") as HTMLInputElement;
         this.input.placeholder = this.options.chat?.placeholder || "Say hi";
@@ -410,6 +411,7 @@ class WebPet {
     private setPosition(position: Position): void {
         this.root.style.left = `${position.left}px`;
         this.root.style.top = `${position.top}px`;
+        this.positionBubble();
         if (!this.composer.hidden) this.positionComposer();
     }
 
@@ -435,6 +437,20 @@ class WebPet {
         const placeLeft = rightSpace < composerWidth + gutter && leftSpace >= rightSpace;
         this.composer.classList.toggle("is-left", placeLeft);
         this.composer.classList.toggle("is-right", !placeLeft);
+    }
+
+    /**
+     * Keep the reply bubble on-screen. Normally it expands leftward above the
+     * pet; at the left edge it expands rightward and moves its tail with it.
+     */
+    private positionBubble(): void {
+        const position = this.getPosition();
+        const pet = this.visualSize();
+        const bubbleWidth = Math.min(280, window.innerWidth * 0.68);
+        const rightOffset = 34;
+        const minimumViewportInset = 8;
+        const wouldOverflowLeft = position.left + pet.width + rightOffset - bubbleWidth < minimumViewportInset;
+        this.bubble.classList.toggle("is-right", wouldOverflowLeft);
     }
 
     private hideBubble(): void {

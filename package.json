@@ -2,7 +2,7 @@
   "name": "web-pet",
   "version": "0.2.0",
     "description": "Wagi Dog, a Codex-compatible WebAssembly runtime pet for the browser",
-  "repository": "https://github.com/onaug6th/web-pet",
+  "repository": "https://github.com/btwiuse/wagi-web-pet",
   "main": "dist/webPet.min.js",
   "types": "dist/src/index.d.ts",
   "sideEffects": [

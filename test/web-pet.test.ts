@@ -51,6 +51,16 @@ describe("Wagi Dog web pet", () => {
         expect((document.querySelector(".wagi-pet__composer") as HTMLElement).classList).toContain("is-left");
     });
 
+    test("expands the reply bubble rightward when Wagi Dog is near the left edge", () => {
+        pet = new WebPet({
+            position: { left: 0, top: 160 },
+            action: { firstGreet: false, randomMove: false, randomSay: false }
+        });
+        pet.say("Wag!");
+
+        expect((document.querySelector(".wagi-pet__bubble") as HTMLElement).classList).toContain("is-right");
+    });
+
     test("runs lifecycle and state callbacks", () => {
         const created = jest.fn();
         const mounted = jest.fn();

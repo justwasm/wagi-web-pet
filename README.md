@@ -26,6 +26,20 @@ npx serve .
 </script>
 ```
 
+## 通过 jsDelivr 引入
+
+这个公开 GitHub 仓库可直接作为浏览器库使用，无需先发布到 npm。生产环境请将 `@master` 换成具体的 Git tag 或 commit SHA，以固定版本。
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/dist/web-pet.css">
+<script src="https://cdn.jsdelivr.net/gh/btwiuse/wagi-web-pet@master/dist/webPet.min.js"></script>
+<script>
+  new WebPet();
+</script>
+```
+
+图集会相对于脚本自动加载，因此上述两个 URL 保持同一个版本即可。
+
 `dist/web-pet/wagi-dog.webp` 是图集资源，须与 bundle 一起部署。若资产位于其他位置，传入 `spriteUrl`。
 
 ```js
