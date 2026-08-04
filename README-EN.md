@@ -4,6 +4,10 @@ A zero-build, ESM-first browser companion rendered from the same Wagi Dog `8×9`
 
 Run `npx serve .`, then open `index.html`. No install or build step is required.
 
+## PWA and sharing metadata
+
+`index.html` includes a favicon, Apple touch icon, `site.webmanifest`, theme color, and Open Graph / Twitter metadata. When statically hosted over HTTPS, browsers can install Wagi Dog as a standalone app. This project intentionally has no service worker, so installation does not add offline caching.
+
 ```html
 <link rel="stylesheet" href="/web-pet.css">
 <script type="module">

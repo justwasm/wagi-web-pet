@@ -1,0 +1,25 @@
+{
+  "id": "./",
+  "name": "Wagi Dog · Web Pet",
+  "short_name": "Wagi Dog",
+  "description": "A zero-build WebAssembly browser pet with desktop-matched pixel art and animation.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#fffaf2",
+  "theme_color": "#7554d6",
+  "icons": [
+    {
+      "src": "./icons/wagi-dog-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./icons/wagi-dog-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -10,6 +10,10 @@ npx serve .
 
 打开 `index.html`。不需要安装依赖或执行构建；可以拖动小狗、点击互动、右键开启聊天，或使用悬浮出的 `chat` / `wave` 控件。
 
+## PWA 与分享卡片
+
+`index.html` 已包含 favicon、Apple touch icon、`site.webmanifest`、主题色与 Open Graph / Twitter 元数据。以 HTTPS 静态托管后，浏览器可将 Wagi Dog 安装为独立窗口应用；本项目刻意不包含 service worker，因此安装后不提供离线缓存。
+
 ## 使用
 
 ```html
