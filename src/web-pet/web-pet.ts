@@ -444,13 +444,33 @@ class WebPet {
             }
         } else {
             state.isOpen = true;
-            setTimeout(() => {
-                this.msg.style.display = "block";
-                msgOperate.style.display = "block";
-                if (state.type == "default") {
-                    this.closeMessage();
+            // Animate message bubble size
+            const startWidth = parseInt(this.messageEl.style.width) || 0;
+            const startHeight = parseInt(this.messageEl.style.height) || 0;
+            const targetWidth = messageSize.width;
+            const targetHeight = messageSize.height;
+            const duration = 500;
+            const startTime = performance.now();
+
+            const animateOpen = (now: number) => {
+                const elapsed = now - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const currentWidth = startWidth + (targetWidth - startWidth) * progress;
+                const currentHeight = startHeight + (targetHeight - startHeight) * progress;
+                this.messageEl.style.width = `${currentWidth}px`;
+                this.messageEl.style.height = `${currentHeight}px`;
+                
+                if (progress < 1) {
+                    requestAnimationFrame(animateOpen);
+                } else {
+                    this.msg.style.display = "block";
+                    msgOperate.style.display = "block";
+                    if (state.type == "default") {
+                        this.closeMessage();
+                    }
                 }
-            }, 500);
+            };
+            requestAnimationFrame(animateOpen);
         }
         return this;
     }
@@ -502,8 +522,26 @@ class WebPet {
         const msgOperate = this.messageEl.querySelector(".pet-msg-operate") as HTMLElement;
         msgOperate.style.display = "none";
         msgOperate.textContent = "";
-        this.messageEl.style.height = "0px";
-        this.messageEl.style.width = "0px";
+        
+        // Animate message bubble close
+        const startWidth = parseInt(this.messageEl.style.width) || 0;
+        const startHeight = parseInt(this.messageEl.style.height) || 0;
+        const duration = 500;
+        const startTime = performance.now();
+
+        const animateClose = (now: number) => {
+            const elapsed = now - startTime;
+            const progress = Math.min(elapsed / duration, 1);
+            const currentWidth = startWidth * (1 - progress);
+            const currentHeight = startHeight * (1 - progress);
+            this.messageEl.style.width = `${currentWidth}px`;
+            this.messageEl.style.height = `${currentHeight}px`;
+            
+            if (progress < 1) {
+                requestAnimationFrame(animateClose);
+            }
+        };
+        requestAnimationFrame(animateClose);
     }
 
     /**
